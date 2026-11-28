@@ -3,8 +3,8 @@
   "rush_prefix": "{red}[ANTI-RUSH]{default}",
   "admin_prefix": "{lime}[Combat Tweaks]{default}",
   "rush_attempt": "{rush_prefix} {team}{name}{default} tried to rush into a blocked zone.",
-  "barrier_locked": "{rush_prefix} Rushing is closed until the barrier opens.",
-  "barrier_unlocked": "{rush_prefix} The barrier is open, rushing is allowed.",
+  "barrier_locked": "{rush_prefix} Rushing is blocked until the barrier opens.",
+  "barrier_unlocked": "{rush_prefix} The barrier is open. Rushing is allowed now.",
   "no_access": "{admin_prefix} You don't have access to this command.",
   "must_be_alive": "{admin_prefix} You need to be alive to place a corner.",
   "zone_corner1": "{admin_prefix} Corner set. Type !ct zone at the other corner.",
@@ -22,6 +22,6 @@
   "help": "{admin_prefix} !ct status | zone | reload",
   "help_zone": "{admin_prefix} !ct zone [save | cancel | list | remove N]",
   "rush_center": "<span class='fontSize-l'><span color='#FF0000'>[ANTI-RUSH]</span><br><span color='#FFFFFF'>Opens in {seconds}s</span></span><br>",
-  "rush_center_wait": "<span class='fontSize-l'><span color='#FF0000'>[ANTI-RUSH]</span><br><span color='#FFFFFF'>Opens at the last player</span></span><br>",
+  "rush_center_wait": "<span class='fontSize-l'><span color='#FF0000'>[ANTI-RUSH]</span><br><span color='#FFFFFF'>Opens when a team is down to its last players</span></span><br>",
   "rush_center_seen": "<span class='fontSize-l'><span color='#FFD24D'>Everyone can see you.</span></span><br>"
 }

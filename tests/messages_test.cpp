@@ -55,7 +55,7 @@ int main()
 	// Prefixes, colors and values; a leading space; outside text cannot carry color codes.
 	assert(texts.Format("en", "rush_attempt", {{"team", "{yellow}"}, {"name", "Bad\x07Guy {red}\n"}})
 		== " \x07[ANTI-RUSH]\x01 \x09" "BadGuy {red}\x01 tried to rush into a blocked zone.");
-	assert(texts.Format("en", "barrier_unlocked") == " \x07[ANTI-RUSH]\x01 The barrier is open, rushing is allowed.");
+	assert(texts.Format("en", "barrier_unlocked") == " \x07[ANTI-RUSH]\x01 The barrier is open. Rushing is allowed now.");
 	// A team value that is not a color adds nothing.
 	assert(texts.Format("en", "rush_attempt", {{"team", "\x07"}, {"name", "A"}}).find(" A\x01 tried") != std::string::npos);
 	// Unknown placeholders stay visible.
