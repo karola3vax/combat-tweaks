@@ -1,4 +1,5 @@
-// CSource2Server slot guard, live side. Keep byte-identical in CS2AC, CS2FOW and CS2SC.
+// Vtable slot guard, live side. Keep byte-identical in CS2AC, CS2FOW, CS2SC, Faceit-Levels, Combat-Tweaks and
+// Server-Fixes.
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -97,27 +98,45 @@ namespace
 		return dladdr(address, &information) != 0 ? information.dli_fbase : nullptr;
 #endif
 	}
+	// use(vtable, entry, can_read) on the instance's vtable, seen through other plugins' KHook hooks; a default Result
+	// when the instance cannot be read.
+	template <typename Result, typename Use>
+	Result with_vtable(void *instance, Use &&use)
+	{
+		if (instance == nullptr || KHook::__exported__khook == nullptr) return {};
+#ifdef _WIN32
+		const auto can_read = [](const void *address, std::size_t size) { return readable(address, size); };
+#else
+		const std::vector<region> regions = readable_regions();
+		const auto can_read = [&regions](const void *address, std::size_t size) { return readable_in(regions, address, size); };
+#endif
+		if (!can_read(instance, sizeof(void *))) return {};
+		void **vtable = *static_cast<void ***>(instance);
+		const auto entry = [](void **table, int slot) -> const void * { return KHook::FindOriginalVirtual(table, slot); };
+		return use(vtable, entry, can_read);
+	}
 } // namespace
 
 proof check_live(void *instance, int compiled, const char *anchor)
 {
-	if (instance == nullptr || KHook::__exported__khook == nullptr) return {};
-#ifdef _WIN32
-	const auto can_read = [](const void *address, std::size_t size) { return readable(address, size); };
-#else
-	const std::vector<region> regions = readable_regions();
-	const auto can_read = [&regions](const void *address, std::size_t size) { return readable_in(regions, address, size); };
-#endif
-	if (!can_read(instance, sizeof(void *))) return {};
-	void **vtable = *static_cast<void ***>(instance);
-	const auto entry = [](void **table, int slot) -> const void * { return KHook::FindOriginalVirtual(table, slot); };
-	proof result = check(vtable, compiled, anchor, entry, can_read);
-	if (result.slot < 0 && compiled >= 0 && can_read(vtable + compiled, sizeof(void *)))
+	return with_vtable<proof>(instance, [&](void **vtable, const auto &entry, const auto &can_read)
 	{
-		const void *server = module_of(vtable);
-		result.foreign = server != nullptr && module_of(entry(vtable, compiled)) != server;
-	}
-	return result;
+		proof result = check(vtable, compiled, anchor, entry, can_read);
+		if (result.slot < 0 && compiled >= 0 && can_read(vtable + compiled, sizeof(void *)))
+		{
+			const void *server = module_of(vtable);
+			result.foreign = server != nullptr && module_of(entry(vtable, compiled)) != server;
+		}
+		return result;
+	});
+}
+
+bool bracketed_live(void *instance, int compiled, anchored low, anchored high)
+{
+	return with_vtable<bool>(instance, [&](void **vtable, const auto &entry, const auto &can_read)
+	{
+		return bracketed(vtable, compiled, low, high, entry, can_read);
+	});
 }
 
 } // namespace slot_guard

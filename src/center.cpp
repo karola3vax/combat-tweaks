@@ -2,6 +2,7 @@
 
 #include "module.h"
 #include "recipient.h"
+#include "slot_guard.h"
 
 #include <ISmmPlugin.h>
 #include <engine2/igameeventsystem.h>
@@ -45,6 +46,12 @@ bool Init(const void *server_module_address)
 	events = static_cast<IGameEventSystem *>(engine_factory(GAMEEVENTSYSTEM_INTERFACE_VERSION, nullptr));
 	vtable_holder = module::FindVtable(module::Segments(server_module_address), "CGameEventManager");
 	if (!network_messages || !events || !vtable_holder) return false;
+	// LoadEventsFromFile has no anchor of its own: FireEvent holding its compiled slot proves nothing before it moved
+	// (slot_guard.h bracket from the table start).
+	if (!slot_guard::bracketed_live(&vtable_holder, KHook::GetVtableIndex(&IGameEventManager2::LoadEventsFromFile),
+			{slot_guard::k_table_start, nullptr},
+			{KHook::GetVtableIndex(&IGameEventManager2::FireEvent), slot_guard::k_fire_event}))
+		return false;
 	// The game keeps one global event manager; with it found, this works at once, even after a late load.
 	manager = static_cast<IGameEventManager2 *>(module::FindStaticObject(module::Segments(server_module_address), vtable_holder));
 	META_CONPRINTF("[COMBAT_TWEAKS] Event manager %s.\n", manager ? "found" : "not found yet; waiting for the game to load its events");

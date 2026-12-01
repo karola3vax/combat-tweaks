@@ -2,6 +2,7 @@
 
 #include "messages.h"
 #include "net_message.h"
+#include "slot_guard.h"
 
 #include <ISmmPlugin.h>
 #include <engine2/igameeventsystem.h>
@@ -62,6 +63,8 @@ IGameEventSystem *events = nullptr;
 IVEngineServer2 *engine = nullptr;
 NetMessageInfo_t *get_cvar = nullptr;
 void **hooked_vtable = nullptr;
+// Set when the slot guard could not prove the answer hook's slot: the language check stays off.
+bool respond_unproven = false;
 std::mt19937 random_cookie {std::random_device {}()};
 
 // The answer can arrive on a network thread, so players are shared under this lock.
@@ -148,8 +151,20 @@ void Query(int slot)
 	}
 	if (!get_cvar) get_cvar = FindNetMessage(net_messages, svc_GetCvarValue, "CSVCMsg_GetCvarValue");
 	if (!get_cvar) return;
+	if (respond_unproven) return;
 	if (!hooked_vtable)
 	{
+		// ProcessRespondCvarValue has no anchor of its own: two anchored functions around it that hold their
+		// compiled slots prove it did not move (slot_guard.h).
+		if (!slot_guard::bracketed_live(client, KHook::GetVtableIndex(&CServerSideClientBase::ProcessRespondCvarValue),
+				{KHook::GetVtableIndex(&CServerSideClientBase::Create), slot_guard::k_client_create},
+				{KHook::GetVtableIndex(&CServerSideClientBase::UpdateUserSettings), slot_guard::k_client_update_user_settings}))
+		{
+			respond_unproven = true;
+			META_CONPRINTF("[COMBAT_TWEAKS] Player languages are off: this CS2 version changed how the game answers. "
+				"Chat uses the server language until Combat Tweaks is updated.\n");
+			return;
+		}
 		// Every CServerSideClient shares this vtable, so hooking it once covers all players.
 		hooked_vtable = *reinterpret_cast<void ***>(client);
 		respond_hook.AddGlobal(client);

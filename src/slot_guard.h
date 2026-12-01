@@ -1,4 +1,4 @@
-// CSource2Server slot guard. Keep byte-identical in CS2AC, CS2FOW and CS2SC.
+// Vtable slot guard. Keep byte-identical in CS2AC, CS2FOW, CS2SC, Faceit-Levels, Combat-Tweaks and Server-Fixes.
 //
 // Hooks on ISource2Server use a vtable slot compiled in from the SDK header. CS2 2000950 inserted a virtual at
 // slot 14, so GameFrame moved from 19 to 20 and a hook built for 19 landed on ApplyGameSettings and crashed the
@@ -10,6 +10,11 @@
 // (GameFrame 19, the Steam pair 41 and 42; on 2000950 20, 42 and 43); tests/test_slot_guard_binaries.py repeats
 // it on every saved build. Two int3 bytes in a row (padding) end the search: on Windows slot 54 is a short thunk
 // that falls through into GameFrame's body, and without this stop it would match too.
+//
+// The same rule names one function in other interfaces' vtables (the anchors after the CSource2Server ones). A hooked
+// function without an anchor of its own is proven by a bracket instead: the nearest anchored function on each side
+// holds its own compiled slot, so no slot between them moved (see bracketed). Slots and anchors were derived from CS2
+// 2000951; tests/test_slot_guard_binaries.py repeats it on every saved build.
 
 #pragma once
 
@@ -23,6 +28,23 @@ namespace slot_guard
 inline constexpr char k_game_frame[] = "GameFrame";
 inline constexpr char k_steam_activated[] = "CSource2Server::GameServerSteamAPIActivated()\n";
 inline constexpr char k_steam_deactivated[] = "CSource2Server::GameServerSteamAPIDeactivated()\n";
+// ISource2GameClients (server): OnClientConnected, ClientFullyConnect, ClientDisconnect, StartHLTVServer,
+// SendHLTVStatusMessage and CheckHltvPasswordMatch.
+inline constexpr char k_client_connected[] = "player_connect";
+inline constexpr char k_client_fully_connect[] = "player_connect_full";
+inline constexpr char k_client_disconnect[] = "player_disconnect";
+inline constexpr char k_start_hltv_server[] = "CSource2GameClients::StartHLTVServer: game event %s not found.\n";
+inline constexpr char k_hltv_status_message[] = "hltv_message";
+inline constexpr char k_hltv_password_match[] = "none";
+// IGameEventManager2 (server): FireEvent.
+inline constexpr char k_fire_event[] = "Game Event Fired: %s\n";
+// CServerSideClientBase (engine2): CheckConnect, Create and UpdateUserSettings.
+inline constexpr char k_client_check_connect[] = "Connection rejected by game\n";
+inline constexpr char k_client_create[] = "userinfo";
+inline constexpr char k_client_update_user_settings[] = "voice_loopback";
+// INetworkServerService (engine2): Init and PrintSpawnGroupStatus.
+inline constexpr char k_network_service_init[] = "ServerToClient";
+inline constexpr char k_spawn_group_status[] = "No server loaded\n";
 // Code bytes searched from the function start, and how far from the compiled slot a moved function is looked for.
 inline constexpr std::size_t k_window = 0x80;
 inline constexpr int k_radius = 8;
@@ -81,8 +103,28 @@ proof check(void **vtable, int compiled, const char *anchor, Entry &&entry, Read
 	return result;
 }
 
-// The live check (slot_guard.cpp): the server's vtable read through KHook, each read checked against this
-// process's memory map.
+// One end of a bracket: an anchored function's compiled slot, or k_table_start for the start of the vtable.
+inline constexpr int k_table_start = -2;
+struct anchored
+{
+	int slot;
+	const char *anchor;
+};
+
+// True when the compiled slot lies strictly between two ends that each hold their own compiled slot (check() gives
+// compiled), so no slot between them moved. An insert and a removal both between the two ends would cancel out
+// unseen; no CS2 update so far has done that. An end whose compiled slot is unknown (-1) fails.
+template <typename Entry, typename Readable>
+bool bracketed(void **vtable, int compiled, anchored low, anchored high, Entry &&entry, Readable &&readable)
+{
+	if (vtable == nullptr || compiled < 0 || compiled <= low.slot || compiled >= high.slot) return false;
+	if (low.slot != k_table_start && !check(vtable, low.slot, low.anchor, entry, readable).compiled) return false;
+	return check(vtable, high.slot, high.anchor, entry, readable).compiled;
+}
+
+// The live checks (slot_guard.cpp): the vtable read through KHook, each read checked against this process's memory
+// map.
 proof check_live(void *instance, int compiled, const char *anchor);
+bool bracketed_live(void *instance, int compiled, anchored low, anchored high);
 
 } // namespace slot_guard
