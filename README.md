@@ -137,3 +137,5 @@ Dependencies are pinned in `build-dependencies.json` (Metamod:Source, s2sdk, hl2
 ## License
 
 [AGPL-3.0](LICENSE)
+
+Made by karola3vax. For paid CS2 server protection, see CS2AC (anti-cheat) and CS2FOW (anti-wallhack) at [karola3vax.com](https://karola3vax.com).
