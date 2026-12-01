@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 (2026-12-01)
 
 - Chat lines in all 8 languages reworded to read formal and natural. The English barrier lines are clearer, and the center note now says the barrier opens when a team is down to its last players. The German zone corner hint is fixed.
+- A CS2 update that moves the game's frame function no longer crashes the server. Combat Tweaks checks the function before it hooks it; if it moved, the plugin does not load and the console says why.
+- If a CS2 update moves the functions behind the center notes or the player-language detection, that part stays off with a console message instead of risking a crash.
+- Faster signature scans at startup; same results.
+- Built on the current s2sdk; the local SDK patch for CS2 build 2000950 is gone.
 
 ## 1.0.3
 
