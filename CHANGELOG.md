@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Chat lines in all 8 languages reworded to read formal and natural. The English barrier lines are clearer, and the center note now says the barrier opens when a team is down to its last players. The German zone corner hint is fixed.
+
 ## 1.0.3
 
 - Fixes server crashes on the CS2 update of November 23, 2026 (build 2000950). 1.0.2 does not work on this build.
