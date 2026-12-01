@@ -111,6 +111,7 @@ Barriers reach a little below the lower corner and 200 units above the higher on
 
 - **Player fields:** read from CS2's own schema, so they keep working.
 - **Barriers:** spawning the barrier walls and the rusher glow needs four game functions, found by byte pattern. If an update moves one, only the barrier, or only the glow, turns off with a console message, and the rest keeps working. `ct status` shows which.
+- **Hooked game functions:** the plugin checks that each one is still where this build expects it before hooking it. If an update moved the game frame, the plugin does not load; if it moved the event loading or the players' language answer, only the rusher center notes or the per-player chat language turn off, with a console message.
 - **Fixes:** a fixed release follows.
 
 ## Good to know
