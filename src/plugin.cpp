@@ -6,6 +6,7 @@
 #include "chat.h"
 #include "config.h"
 #include "schema.h"
+#include "slot_guard.h"
 #include "update_check.h"
 #ifdef COMBAT_TWEAKS_TRACE
 #include "trace.h"
@@ -262,6 +263,21 @@ bool CombatTweaks::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen, 
 	GET_V_IFACE_CURRENT(GetEngineFactory, g_pGameResourceServiceServer, IGameResourceService,
 		GAMERESOURCESERVICESERVER_INTERFACE_VERSION);
 	GET_V_IFACE_ANY(GetEngineFactory, network_service, INetworkServerService, NETWORKSERVERSERVICE_INTERFACE_VERSION);
+
+	// A CS2 update that inserts a CSource2Server virtual moves GameFrame (CS2 2000950: slot 19 to 20). A hook on the
+	// compiled slot then lands on another function and crashes the server, so load only when the slot is proven.
+	const int frame_slot = KHook::GetVtableIndex(&IServerGameDLL::GameFrame);
+	const slot_guard::proof frame = slot_guard::check_live(server_, frame_slot, slot_guard::k_game_frame);
+	if (!frame.compiled)
+	{
+		if (frame.slot >= 0)
+			std::snprintf(error, maxlen, "This CS2 version moved GameFrame from slot %d to %d, so Combat Tweaks needs an update",
+				frame_slot, frame.slot);
+		else
+			std::snprintf(error, maxlen, "%s GameFrame (slot %d), so Combat Tweaks cannot hook it safely",
+				frame.foreign ? "Another plugin replaced" : "This CS2 version changed", frame_slot);
+		return false;
+	}
 
 	CSchemaSystemTypeScope *scope = schema::ServerScope(schema_system);
 	g_damage_flags_offset = schema::FieldOffset(scope, "CBaseEntity", "m_nTakeDamageFlags");
