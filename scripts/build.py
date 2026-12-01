@@ -29,6 +29,9 @@ def main() -> None:
   run(python, str(ROOT / "scripts" / "bootstrap.py"))
   build = ROOT / ("build" if args.platform == "windows" else "build-linux")
   build.mkdir(exist_ok=True)
+  if args.platform == "linux":
+    # The unit tests need only a plain g++; the Linux build (SteamRT3 kit) always has one.
+    run("bash", str(ROOT / "scripts" / "run-tests.sh"))
   env = os.environ.copy()
   env["PYTHONPATH"] = str(dependencies / "ambuild")
   if args.platform == "linux":
