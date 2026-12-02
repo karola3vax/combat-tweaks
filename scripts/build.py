@@ -57,6 +57,8 @@ def main() -> None:
   (stage / "metamod").mkdir(parents=True, exist_ok=True)
   shutil.copy2(binary, stage / "combat_tweaks" / "bin" / name)
   shutil.copy2(ROOT / "configs" / "combat_tweaks.vdf", stage / "metamod" / "combat_tweaks.vdf")
+  shutil.copy2(ROOT / "LICENSE", stage / "combat_tweaks" / "LICENSE")
+  shutil.copy2(ROOT / "third_party" / "nlohmann" / "LICENSE.MIT", stage / "combat_tweaks" / "LICENSE.nlohmann-json.MIT")
   # The release ships these; an update must not overwrite a server's own copies (see README).
   for name in ("combat_tweaks.jsonc", "zones.jsonc"):
     shutil.copy2(ROOT / "configs" / name, stage / "combat_tweaks" / name)
