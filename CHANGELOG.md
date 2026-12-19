@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.5 (2026-12-19)
 
 - A mistake in `zones.jsonc` no longer costs the zones of your other maps. When you save a zone in game after such a mistake, your old file is kept as `zones.jsonc.broken`.
 - Saving or removing a zone while the barrier is closed no longer leaves its old walls standing until the next round.
