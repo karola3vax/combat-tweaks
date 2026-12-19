@@ -131,6 +131,8 @@ CGlobalVars *Globals()
 	return server ? server->GetGlobals() : nullptr;
 }
 
+bool zones_damaged = false; // zones.jsonc had errors at the last load, so not all of it is in all_zones
+
 void LoadZones()
 {
 	std::vector<std::string> errors;
@@ -138,6 +140,7 @@ void LoadZones()
 	all_zones = text.empty() ? anti_rush::Zones {} : anti_rush::ParseZones(text, errors);
 	if (text.empty()) META_CONPRINTF("[COMBAT_TWEAKS] No %s yet; add zones in game with \"!ct zone\".\n", zones_path.c_str());
 	for (const std::string &line : errors) META_CONPRINTF("[COMBAT_TWEAKS] zones.jsonc: %s\n", line.c_str());
+	zones_damaged = !errors.empty();
 }
 
 bool SaveZones()
@@ -147,6 +150,16 @@ bool SaveZones()
 		std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
 		file << anti_rush::FormatZones(all_zones);
 		if (!file.flush()) return false;
+	}
+	if (zones_damaged)
+	{
+		// The file holds zones that could not be read: keep it, so one typo never costs the other maps' zones.
+		const std::string broken = zones_path + ".broken";
+		std::remove(broken.c_str());
+		if (std::rename(zones_path.c_str(), broken.c_str()) != 0) return false;
+		zones_damaged = false;
+		META_CONPRINTF("[COMBAT_TWEAKS] zones.jsonc had errors, so it was kept as zones.jsonc.broken and a new file was written. "
+			"Fix the error there and copy the missing zones back.\n");
 	}
 	std::remove(zones_path.c_str());
 	return std::rename(temporary.c_str(), zones_path.c_str()) == 0; // never leaves a half-written file
@@ -548,6 +561,7 @@ void ReloadZones()
 {
 	if (!create_entity) return;
 	LoadZones();
+	RemoveBeams();
 	map.clear(); // the next frame picks this map's zones up again
 }
 
@@ -686,6 +700,8 @@ void Frame()
 void Shutdown()
 {
 	if (!create_entity) return;
+	if (void *rules = set_game_restart ? GameRules() : nullptr) schema::Field<bool>(rules, f.game_restart) = false;
+	set_game_restart = false;
 	RemoveBeams();
 	for (Rusher &rusher : rushers) StopGlow(rusher);
 	for (Draft &draft : drafts) ClearPreview(draft);
@@ -741,6 +757,7 @@ int ZoneSave(int slot)
 	draft = {};
 	if (!SaveZones()) META_CONPRINTF("[COMBAT_TWEAKS] Could not write %s.\n", zones_path.c_str());
 	const int number = static_cast<int>(all_zones[map].size());
+	RemoveBeams(); // before the panels are forgotten
 	map.clear(); // reload this map's zones on the next frame
 	return number;
 }
@@ -763,6 +780,7 @@ bool ZoneRemove(int number)
 	if (!create_entity || found == all_zones.end() || number < 1 || number > static_cast<int>(found->second.size())) return false;
 	found->second.erase(found->second.begin() + (number - 1));
 	if (!SaveZones()) META_CONPRINTF("[COMBAT_TWEAKS] Could not write %s.\n", zones_path.c_str());
+	RemoveBeams();
 	map.clear();
 	return true;
 }

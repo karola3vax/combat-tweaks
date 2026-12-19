@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A mistake in `zones.jsonc` no longer costs the zones of your other maps. When you save a zone in game after such a mistake, your old file is kept as `zones.jsonc.broken`.
+- Saving or removing a zone while the barrier is closed no longer leaves its old walls standing until the next round.
+- Unloading the plugin while a center note shows no longer leaves the game's restart flag on.
+
 ## 1.0.4 (2026-12-01)
 
 - Chat lines in all 8 languages reworded to read formal and natural. The English barrier lines are clearer, and the center note now says the barrier opens when a team is down to its last players. The German zone corner hint is fixed.
