@@ -14,6 +14,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <sstream>
 
 extern ISmmAPI *g_SMAPI;
@@ -179,16 +180,17 @@ public:
 KHook::Virtual<ICvar, void, ConCommandRef, const CCommandContext &, const CCommand &> dispatch_hook(
 	&ICvar::DispatchConCommand, &say_hook, &SayHook::OnDispatch, nullptr);
 
-} // namespace
+std::unique_ptr<ConCommand> ct_command;
 
-CON_COMMAND_F(ct, "Combat Tweaks: status, zone, zone save, zone cancel, zone list, zone remove <number>, reload",
-	FCVAR_RELEASE | FCVAR_CLIENT_CAN_EXECUTE)
+void CtCommand(const CCommandContext &context, const CCommand &args)
 {
 	if (!ready) return;
 	std::vector<std::string> words;
 	for (int i = 1; i < args.ArgC(); ++i) words.emplace_back(args.Arg(i));
 	Run(context.GetPlayerSlot().Get(), words);
 }
+
+} // namespace
 
 bool Init(CSchemaSystemTypeScope *scope, Hooks given)
 {
@@ -208,7 +210,13 @@ bool Init(CSchemaSystemTypeScope *scope, Hooks given)
 		score.tracking = -1;
 		META_CONPRINTF("[COMBAT_TWEAKS] !rs is off: CS2's schema changed.\n");
 	}
+	// Created here, not with CON_COMMAND_F: ConVar_Unregister empties the SDK's list of static commands,
+	// and after `meta unload` + `meta load` the dynamic linker can hand back the same library image, whose
+	// static constructors do not run again. Commands made at Init are registered on every load.
 	ConVar_Register(FCVAR_RELEASE | FCVAR_GAMEDLL);
+	ct_command = std::make_unique<ConCommand>("ct", CtCommand,
+		"Combat Tweaks: status, zone, zone save, zone cancel, zone list, zone remove <number>, reload",
+		FCVAR_RELEASE | FCVAR_CLIENT_CAN_EXECUTE);
 	dispatch_hook.Add(g_pCVar);
 	ready = true;
 	return true;
@@ -225,6 +233,7 @@ void Shutdown()
 	if (!ready) return;
 	ready = false;
 	dispatch_hook.Remove(g_pCVar);
+	ct_command.reset(); // ~ConCommand unregisters it
 	ConVar_Unregister();
 }
 
